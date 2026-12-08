@@ -6,6 +6,9 @@ namespace MyThumbsApp;
 public sealed class PreviewForm : Form
 {
     private string _currentPath = string.Empty;
+    private List<string> _folderImages = new();
+    private int _currentIndex = -1;
+
     private Bitmap? _bitmap;
     private float _zoom = 1.0f;
     private PointF _offset = PointF.Empty;
@@ -17,9 +20,9 @@ public sealed class PreviewForm : Form
 
     public PreviewForm()
     {
-        Text = "MyThumbs 快速预览";
-        Width = 960;
-        Height = 680;
+        Text = "MyThumbs 2K 快速预览";
+        Width = 980;
+        Height = 700;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(24, 24, 28);
         ForeColor = Color.White;
@@ -35,14 +38,16 @@ public sealed class PreviewForm : Form
             WrapContents = false
         };
 
+        toolbar.Controls.Add(MakeBtn("◀ 上一张", (_, _) => Navigate(-1)));
+        toolbar.Controls.Add(MakeBtn("下一张 ▶", (_, _) => Navigate(1)));
         toolbar.Controls.Add(MakeBtn("📌 置顶贴图 (P)", (_, _) => PinCurrent()));
-        toolbar.Controls.Add(MakeBtn("🔍 OCR 识图 (O)", async (_, _) => await RunOcrAsync()));
-        toolbar.Controls.Add(MakeBtn("📋 复制图片 (C)", (_, _) => CopyCurrent()));
+        toolbar.Controls.Add(MakeBtn("🔍 OCR (O)", async (_, _) => await RunOcrAsync()));
+        toolbar.Controls.Add(MakeBtn("📋 复制 (C)", (_, _) => CopyCurrent()));
         toolbar.Controls.Add(MakeBtn("转 PNG", (_, _) => ConvertCurrent("png")));
         toolbar.Controls.Add(MakeBtn("转 JPG", (_, _) => ConvertCurrent("jpg")));
         toolbar.Controls.Add(MakeBtn("转 WebP", (_, _) => ConvertCurrent("webp")));
-        toolbar.Controls.Add(MakeBtn("↻ 旋转90°", (_, _) => RotateCurrent()));
-        toolbar.Controls.Add(MakeBtn("🖼️ 设壁纸", (_, _) => SetWallpaperCurrent()));
+        toolbar.Controls.Add(MakeBtn("↻ 旋转", (_, _) => RotateCurrent()));
+        toolbar.Controls.Add(MakeBtn("🖼️ 壁纸", (_, _) => SetWallpaperCurrent()));
 
         _infoLabel = new Label
         {
@@ -96,6 +101,16 @@ public sealed class PreviewForm : Form
                 e.Handled = true;
                 Hide();
             }
+            else if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Up)
+            {
+                e.Handled = true;
+                Navigate(-1);
+            }
+            else if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Down)
+            {
+                e.Handled = true;
+                Navigate(1);
+            }
             else if (e.KeyCode == Keys.P) PinCurrent();
             else if (e.KeyCode == Keys.O) await RunOcrAsync();
             else if (e.KeyCode == Keys.C) CopyCurrent();
@@ -121,7 +136,7 @@ public sealed class PreviewForm : Form
             BackColor = Color.FromArgb(55, 55, 65),
             ForeColor = Color.White,
             Font = new Font("Microsoft YaHei UI", 8.5f),
-            Margin = new Padding(0, 0, 6, 0),
+            Margin = new Padding(0, 0, 5, 0),
             Cursor = Cursors.Hand
         };
         btn.FlatAppearance.BorderColor = Color.FromArgb(80, 80, 95);
@@ -132,8 +147,9 @@ public sealed class PreviewForm : Form
     public void LoadFile(string filePath)
     {
         _currentPath = filePath;
+        RefreshFolderList(filePath);
         _infoLabel.Text = $"正在加载: {Path.GetFileName(filePath)} ...";
-        Text = $"{Path.GetFileName(filePath)} - MyThumbs 快速预览";
+        Text = $"{Path.GetFileName(filePath)} - MyThumbs 2K 快速预览";
 
         try
         {
@@ -144,7 +160,10 @@ public sealed class PreviewForm : Form
             string sizeStr = bytes >= 1024 * 1024
                 ? $"{bytes / 1024.0 / 1024.0:F2} MB"
                 : $"{bytes / 1024.0:F1} KB";
-            _infoLabel.Text = $"{Path.GetFileName(filePath)}  |  {w} × {h}  |  {fmt}  |  {sizeStr}  |  滚轮缩放 · 拖拽平移 · 双击还原 · 空格/Esc关闭";
+            string idxStr = _folderImages.Count > 1 && _currentIndex >= 0
+                ? $"[{_currentIndex + 1}/{_folderImages.Count}]  "
+                : "";
+            _infoLabel.Text = $"{idxStr}{Path.GetFileName(filePath)}  |  {w} × {h}  |  {fmt}  |  {sizeStr}  |  ←/→ 切图 · 滚轮缩放 · 空格/Esc 关闭";
             ResetView();
         }
         catch (Exception ex)
@@ -154,6 +173,32 @@ public sealed class PreviewForm : Form
             _infoLabel.Text = $"无法预览该文件: {ex.Message}";
             _canvas.Invalidate();
         }
+    }
+
+    private void RefreshFolderList(string filePath)
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(filePath);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+            _folderImages = Directory.GetFiles(dir)
+                .Where(ImageHelper.IsSupportedImage)
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _currentIndex = _folderImages.FindIndex(f => string.Equals(f, filePath, StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            _folderImages.Clear();
+            _currentIndex = -1;
+        }
+    }
+
+    private void Navigate(int delta)
+    {
+        if (_folderImages.Count <= 1 || _currentIndex < 0) return;
+        int next = (_currentIndex + delta + _folderImages.Count) % _folderImages.Count;
+        LoadFile(_folderImages[next]);
     }
 
     public string CurrentPath => _currentPath;

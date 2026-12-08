@@ -20,15 +20,13 @@ if not exist "%APP_PATH%" (
 )
 
 echo ========================================================
-echo   正在安装 MyThumbs 2K 全功能版
-echo   (缩略图扩展 + 空格快速预览 + 右键工具箱 + 贴图 + OCR)
+echo   正在安装 MyThumbs 2K 全功能版 (含设置中心 + 空格预览)
 echo ========================================================
 echo.
 
-:: 1. 停止旧的后台进程
 taskkill /f /im MyThumbsApp.exe >nul 2>&1
 
-:: 2. 注册资源管理器缩略图 COM 组件
+:: 1. 注册资源管理器缩略图 COM 组件
 reg add "HKCU\Software\Classes\CLSID\%CLSID%" /ve /d "MyThumbs Shell Extension" /f >nul
 reg add "HKCU\Software\Classes\CLSID\%CLSID%\InprocServer32" /ve /d "%DLL_PATH%" /f >nul
 reg add "HKCU\Software\Classes\CLSID\%CLSID%\InprocServer32" /v "ThreadingModel" /d "Apartment" /f >nul
@@ -36,48 +34,53 @@ reg add "HKCU\Software\Classes\CLSID\%CLSID%\InprocServer32" /v "ThreadingModel"
 for %%E in (.psd .tga .exr .hdr .dds .qoi .webp .tif .tiff .pnm .ppm .pgm .pbm .ff) do (
     reg add "HKCU\Software\Classes\%%E\ShellEx\%THUMB_EXT%" /ve /d "%CLSID%" /f >nul
 )
-echo [1/4] 资源管理器缩略图扩展已注册。
+echo [1/5] 资源管理器缩略图扩展已注册。
 
-:: 3. 注册右键级联工具箱菜单 (不占满右键菜单)
+:: 2. 注册右键图像工具箱菜单
 set "MENU_KEY=HKCU\Software\Classes\*\shell\MyThumbsToolkit"
 reg delete "%MENU_KEY%" /f >nul 2>&1
 reg add "%MENU_KEY%" /v "MUIVerb" /d "MyThumbs 图像工具箱" /f >nul
 reg add "%MENU_KEY%" /v "SubCommands" /d "" /f >nul
+reg add "%MENU_KEY%" /v "Icon" /d "\"%APP_PATH%\",0" /f >nul
 
 reg add "%MENU_KEY%\shell\01_preview" /ve /d "快速预览" /f >nul
-reg add "%MENU_KEY%\shell\01_preview\command" /ve /d ""%APP_PATH%" preview "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\01_preview\command" /ve /d "\"%APP_PATH%\" preview \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\02_topng" /ve /d "转换为 PNG" /f >nul
-reg add "%MENU_KEY%\shell\02_topng\command" /ve /d ""%APP_PATH%" convert png "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\02_topng\command" /ve /d "\"%APP_PATH%\" convert png \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\03_tojpg" /ve /d "转换为 JPG" /f >nul
-reg add "%MENU_KEY%\shell\03_tojpg\command" /ve /d ""%APP_PATH%" convert jpg "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\03_tojpg\command" /ve /d "\"%APP_PATH%\" convert jpg \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\04_towebp" /ve /d "转换为 WebP" /f >nul
-reg add "%MENU_KEY%\shell\04_towebp\command" /ve /d ""%APP_PATH%" convert webp "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\04_towebp\command" /ve /d "\"%APP_PATH%\" convert webp \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\05_rotate" /ve /d "顺时针旋转 90°" /f >nul
-reg add "%MENU_KEY%\shell\05_rotate\command" /ve /d ""%APP_PATH%" rotate 90 "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\05_rotate\command" /ve /d "\"%APP_PATH%\" rotate 90 \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\06_resize50" /ve /d "缩放为 50%% 尺寸" /f >nul
-reg add "%MENU_KEY%\shell\06_resize50\command" /ve /d ""%APP_PATH%" resize 50 "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\06_resize50\command" /ve /d "\"%APP_PATH%\" resize 50 \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\07_ocr" /ve /d "OCR 提取图片文字" /f >nul
-reg add "%MENU_KEY%\shell\07_ocr\command" /ve /d ""%APP_PATH%" ocr "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\07_ocr\command" /ve /d "\"%APP_PATH%\" ocr \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\08_pin" /ve /d "置顶贴图到屏幕" /f >nul
-reg add "%MENU_KEY%\shell\08_pin\command" /ve /d ""%APP_PATH%" pin "%%1"" /f >nul
+reg add "%MENU_KEY%\shell\08_pin\command" /ve /d "\"%APP_PATH%\" pin \"%%1\"" /f >nul
 
 reg add "%MENU_KEY%\shell\09_wallpaper" /ve /d "设为桌面壁纸" /f >nul
-reg add "%MENU_KEY%\shell\09_wallpaper\command" /ve /d ""%APP_PATH%" wallpaper "%%1"" /f >nul
-echo [2/4] 右键图像工具箱菜单已注册。
+reg add "%MENU_KEY%\shell\09_wallpaper\command" /ve /d "\"%APP_PATH%\" wallpaper \"%%1\"" /f >nul
+echo [2/5] 右键图像工具箱菜单已注册。
 
-:: 4. 添加开机自启（保证空格键快速预览和快捷键贴图随时可用）
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "MyThumbs2K" /d ""%APP_PATH%"" /f >nul
-echo [3/4] 已设置开机自动启动后台服务（托盘图标）。
+:: 3. 添加开机静默自启
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "MyThumbs2K" /d "\"%APP_PATH%\" --silent" /f >nul
+echo [3/5] 已设置开机自动启动后台服务。
 
-:: 5. 重启资源管理器并启动后台服务
-echo [4/4] 正在重启资源管理器并启动空格预览服务...
+:: 4. 在桌面和开始菜单创建快捷方式（方便随时搜到和打开设置中心）
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [Environment]::GetFolderPath('Desktop'); $s = Join-Path $d 'MyThumbs 2K.lnk'; $sc = $ws.CreateShortcut($s); $sc.TargetPath = '%APP_PATH%'; $sc.WorkingDirectory = '%BASE_DIR%'; $sc.Save(); $sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'MyThumbs 2K.lnk'; $sc2 = $ws.CreateShortcut($sm); $sc2.TargetPath = '%APP_PATH%'; $sc2.WorkingDirectory = '%BASE_DIR%'; $sc2.Save();"
+echo [4/5] 已在桌面和开始菜单创建「MyThumbs 2K」快捷方式。
+
+:: 5. 重启资源管理器并打开设置中心
+echo [5/5] 正在重启资源管理器并启动 MyThumbs 2K...
 taskkill /f /im explorer.exe >nul 2>&1
 timeout /t 2 /nobreak >nul
 start explorer.exe
@@ -86,11 +89,10 @@ start "" "%APP_PATH%"
 
 echo.
 echo ========================================================
-echo   安装完成！全部功能已免费启用：
-echo   1. 文件夹直接显示 PSD / TGA / EXR / WebP 等缩略图
-echo   2. 选中任意图片按【空格键】瞬间快速预览 (200+格式)
-echo   3. 按【Alt + Shift + P】一键把剪贴板截图置顶贴在屏幕上
-echo   4. 右键图片 -> MyThumbs 图像工具箱 (转格式/缩放/OCR/贴图)
-echo   * 提示：请勿删除或移动当前文件夹里的文件。
+echo   安装完成！设置中心窗口即将自动弹出。
+echo   以后随时可以：
+echo   1. 双击桌面「MyThumbs 2K」或在开始菜单搜索打开设置中心
+echo   2. 在文件夹或桌面选中图片，按【空格键】瞬间快速预览
+echo   3. 在预览窗口用【← / →】切换上一张/下一张图片
 echo ========================================================
 pause

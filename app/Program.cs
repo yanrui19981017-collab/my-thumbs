@@ -1,7 +1,17 @@
+using System.Runtime.InteropServices;
+
 namespace MyThumbsApp;
 
 internal static class Program
 {
+    private static readonly IntPtr HWND_BROADCAST = new(0xffff);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -13,13 +23,21 @@ internal static class Program
             return;
         }
 
+        bool silentStart = args.Length == 1 && args[0].Equals("--silent", StringComparison.OrdinalIgnoreCase);
+
         using var mutex = new Mutex(true, "MyThumbs2K_Daemon_SingleInstance", out bool createdNew);
         if (!createdNew)
         {
+            // 已在后台运行时，再次双击快捷方式直接唤出设置界面
+            if (!silentStart)
+            {
+                uint msgId = RegisterWindowMessage(TrayApplicationContext.ShowSettingsMessageName);
+                PostMessage(HWND_BROADCAST, msgId, IntPtr.Zero, IntPtr.Zero);
+            }
             return;
         }
 
-        Application.Run(new TrayApplicationContext());
+        Application.Run(new TrayApplicationContext(showSettingsOnStart: !silentStart));
     }
 
     private static void RunCliCommand(string[] args)

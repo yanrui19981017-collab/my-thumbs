@@ -16,7 +16,10 @@ public sealed class SpacebarHook : IDisposable
 
     private readonly LowLevelKeyboardProc _proc;
     private IntPtr _hookId = IntPtr.Zero;
-    private readonly Func<bool> _onExplorerSpacePressed;
+    private readonly Action _onSpacePressedAsync;
+    private DateTime _lastTrigger = DateTime.MinValue;
+
+    public bool IsActive => _hookId != IntPtr.Zero;
 
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
@@ -29,18 +32,18 @@ public sealed class SpacebarHook : IDisposable
     private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr GetModuleHandle(string lpModuleName);
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
 
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
-    public SpacebarHook(Func<bool> onExplorerSpacePressed)
+    public SpacebarHook(Action onSpacePressedAsync)
     {
-        _onExplorerSpacePressed = onExplorerSpacePressed;
+        _onSpacePressedAsync = onSpacePressedAsync;
         _proc = HookCallback;
         using var curProcess = Process.GetCurrentProcess();
-        using var curModule = curProcess.MainModule!;
-        _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(curModule.ModuleName), 0);
+        using var curModule = curProcess.MainModule;
+        _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(curModule?.ModuleName), 0);
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -54,12 +57,11 @@ public sealed class SpacebarHook : IDisposable
                                     (GetAsyncKeyState(VK_MENU) & 0x8000) != 0 ||
                                     (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 
-                if (!modifierDown && ExplorerHelper.IsExplorerActiveAndNotEditing())
+                if (!modifierDown && (DateTime.UtcNow - _lastTrigger).TotalMilliseconds > 180)
                 {
-                    if (_onExplorerSpacePressed())
-                    {
-                        return (IntPtr)1;
-                    }
+                    _lastTrigger = DateTime.UtcNow;
+                    // 立即异步投递到主线程处理，绝不阻塞键盘钩子，防止被 Windows 超时杀掉
+                    _onSpacePressedAsync();
                 }
             }
         }

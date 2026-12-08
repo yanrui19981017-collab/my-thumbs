@@ -19,6 +19,8 @@ for %%E in (.psd .tga .exr .hdr .dds .qoi .webp .tif .tiff .pnm .ppm .pgm .pbm .
     reg delete "HKCU\Software\Classes\%%E\ShellEx\%THUMB_EXT%" /f >nul 2>&1
 )
 
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'MyThumbs 2K.lnk') -ErrorAction SilentlyContinue; Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'MyThumbs 2K.lnk') -ErrorAction SilentlyContinue;"
+
 echo 正在重启资源管理器以释放文件占用...
 taskkill /f /im explorer.exe >nul 2>&1
 timeout /t 2 /nobreak >nul

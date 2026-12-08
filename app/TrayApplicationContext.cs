@@ -13,7 +13,6 @@ public sealed class TrayApplicationContext : ApplicationContext
     public TrayApplicationContext()
     {
         _previewForm = new PreviewForm();
-        // Force handle creation so BeginInvoke works immediately
         _ = _previewForm.Handle;
 
         var menu = new ContextMenuStrip();
@@ -95,9 +94,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             else
             {
                 Clipboard.SetText(text);
-                MessageBox.Show($"已复制到剪贴板：
-
-{text}", "MyThumbs OCR 识别成功");
+                MessageBox.Show($"已复制到剪贴板：\n\n{text}", "MyThumbs OCR 识别成功");
             }
         }
         catch (Exception ex)

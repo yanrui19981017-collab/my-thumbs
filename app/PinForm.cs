@@ -102,9 +102,7 @@ public sealed class PinForm : Form
             else
             {
                 Clipboard.SetText(text);
-                MessageBox.Show(this, $"已复制到剪贴板：
-
-{text}", "MyThumbs OCR 识别成功");
+                MessageBox.Show(this, $"已复制到剪贴板：\n\n{text}", "MyThumbs OCR 识别成功");
             }
         }
         catch (Exception ex)

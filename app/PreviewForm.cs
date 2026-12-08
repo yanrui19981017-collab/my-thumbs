@@ -223,9 +223,7 @@ public sealed class PreviewForm : Form
             {
                 Clipboard.SetText(text);
                 _infoLabel.Text = "✅ OCR 识别成功，文字已复制到剪贴板！";
-                MessageBox.Show(this, $"已自动复制到剪贴板：
-
-{text}", "MyThumbs OCR 识别结果");
+                MessageBox.Show(this, $"已自动复制到剪贴板：\n\n{text}", "MyThumbs OCR 识别结果");
             }
         }
         catch (Exception ex)

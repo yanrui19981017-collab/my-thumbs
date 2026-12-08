@@ -48,24 +48,21 @@ internal static class Program
                 string fmt = args[1];
                 string file = args[2];
                 string outPath = ImageHelper.ConvertFormat(file, fmt);
-                MessageBox.Show($"转换完成！已保存为：
-{outPath}", "MyThumbs 格式转换");
+                MessageBox.Show($"转换完成！已保存为：\n{outPath}", "MyThumbs 格式转换");
             }
             else if (cmd == "rotate" && args.Length >= 3)
             {
                 double deg = double.Parse(args[1]);
                 string file = args[2];
                 string outPath = ImageHelper.RotateImage(file, deg);
-                MessageBox.Show($"旋转完成！已保存为：
-{outPath}", "MyThumbs 旋转图片");
+                MessageBox.Show($"旋转完成！已保存为：\n{outPath}", "MyThumbs 旋转图片");
             }
             else if (cmd == "resize" && args.Length >= 3)
             {
                 int pct = int.Parse(args[1]);
                 string file = args[2];
                 string outPath = ImageHelper.ResizeImagePercent(file, pct);
-                MessageBox.Show($"缩放完成！已保存为：
-{outPath}", "MyThumbs 缩放图片");
+                MessageBox.Show($"缩放完成！已保存为：\n{outPath}", "MyThumbs 缩放图片");
             }
             else if (cmd == "wallpaper")
             {
@@ -86,9 +83,7 @@ internal static class Program
                     else
                     {
                         Clipboard.SetText(text);
-                        MessageBox.Show($"识别成功（已自动复制到剪贴板）：
-
-{text}", "MyThumbs OCR");
+                        MessageBox.Show($"识别成功（已自动复制到剪贴板）：\n\n{text}", "MyThumbs OCR");
                     }
                 }
             }

@@ -1,0 +1,101 @@
+namespace MyThumbsApp;
+
+internal static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+
+        if (args.Length >= 2)
+        {
+            RunCliCommand(args);
+            return;
+        }
+
+        using var mutex = new Mutex(true, "MyThumbs2K_Daemon_SingleInstance", out bool createdNew);
+        if (!createdNew)
+        {
+            return;
+        }
+
+        Application.Run(new TrayApplicationContext());
+    }
+
+    private static void RunCliCommand(string[] args)
+    {
+        string cmd = args[0].ToLowerInvariant();
+        try
+        {
+            if (cmd == "preview")
+            {
+                string file = args[1];
+                var form = new PreviewForm();
+                form.LoadFile(file);
+                Application.Run(form);
+            }
+            else if (cmd == "pin")
+            {
+                string file = args[1];
+                var (bmp, _, _, _) = ImageHelper.LoadForDisplay(file);
+                using (bmp)
+                {
+                    Application.Run(new PinForm(bmp, Path.GetFileName(file)));
+                }
+            }
+            else if (cmd == "convert" && args.Length >= 3)
+            {
+                string fmt = args[1];
+                string file = args[2];
+                string outPath = ImageHelper.ConvertFormat(file, fmt);
+                MessageBox.Show($"转换完成！已保存为：
+{outPath}", "MyThumbs 格式转换");
+            }
+            else if (cmd == "rotate" && args.Length >= 3)
+            {
+                double deg = double.Parse(args[1]);
+                string file = args[2];
+                string outPath = ImageHelper.RotateImage(file, deg);
+                MessageBox.Show($"旋转完成！已保存为：
+{outPath}", "MyThumbs 旋转图片");
+            }
+            else if (cmd == "resize" && args.Length >= 3)
+            {
+                int pct = int.Parse(args[1]);
+                string file = args[2];
+                string outPath = ImageHelper.ResizeImagePercent(file, pct);
+                MessageBox.Show($"缩放完成！已保存为：
+{outPath}", "MyThumbs 缩放图片");
+            }
+            else if (cmd == "wallpaper")
+            {
+                ImageHelper.SetAsWallpaper(args[1]);
+                MessageBox.Show("已成功设为桌面壁纸！", "MyThumbs 壁纸");
+            }
+            else if (cmd == "ocr")
+            {
+                string file = args[1];
+                var (bmp, _, _, _) = ImageHelper.LoadForDisplay(file);
+                using (bmp)
+                {
+                    string text = OcrHelper.RecognizeBitmapAsync(bmp).GetAwaiter().GetResult();
+                    if (string.IsNullOrWhiteSpace(text))
+                    {
+                        MessageBox.Show("未在图片中识别到文字。", "MyThumbs OCR");
+                    }
+                    else
+                    {
+                        Clipboard.SetText(text);
+                        MessageBox.Show($"识别成功（已自动复制到剪贴板）：
+
+{text}", "MyThumbs OCR");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"操作失败：{ex.Message}", "MyThumbs 错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+}

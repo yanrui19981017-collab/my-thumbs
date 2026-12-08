@@ -1,0 +1,43 @@
+name: Build MyThumbs 2K Full Suite
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Rust Thumbnail Shell Extension (DLL)
+        working-directory: thumbnail-ext
+        run: cargo build --release
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish MyThumbs Desktop App (Self-Contained Single EXE)
+        working-directory: app
+        run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ../dist
+
+      - name: Assemble Release Package
+        shell: pwsh
+        run: |
+          Copy-Item "thumbnail-ext\target\release\my_thumbs.dll" "dist\my_thumbs.dll"
+          Copy-Item "scripts\*" "dist\" -Recurse
+          Remove-Item "dist\*.pdb" -ErrorAction SilentlyContinue
+
+      - name: Upload Compiled Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyThumbs-2K-Full-Windows-x64
+          path: dist/

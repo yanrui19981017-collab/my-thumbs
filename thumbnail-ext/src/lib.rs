@@ -3,7 +3,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
 use image::DynamicImage;
-use windows::core::{implement, Error, Interface, Ref, Result, GUID, HRESULT};
+use windows::core::{implement, Error, Interface, Result, GUID, HRESULT};
 use windows::Win32::Foundation::{BOOL, CLASS_E_CLASSNOTAVAILABLE, E_FAIL, S_FALSE};
 use windows::Win32::Graphics::Gdi::{
     CreateDIBSection, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
@@ -50,8 +50,8 @@ fn decode_image(data: &[u8]) -> Option<DynamicImage> {
 }
 
 impl IInitializeWithStream_Impl for ThumbProvider_Impl {
-    fn Initialize(&self, pstream: Ref<'_, IStream>, _grfmode: u32) -> Result<()> {
-        let stream = pstream.ok()?;
+    fn Initialize(&self, pstream: Option<&IStream>, _grfmode: u32) -> Result<()> {
+        let stream = pstream.ok_or_else(|| Error::from(E_FAIL))?;
         unsafe {
             let mut stat = STATSTG::default();
             stream.Stat(&mut stat, STATFLAG_NONAME)?;
@@ -166,7 +166,7 @@ struct ThumbClassFactory;
 impl IClassFactory_Impl for ThumbClassFactory_Impl {
     fn CreateInstance(
         &self,
-        punkouter: Ref<'_, windows::core::IUnknown>,
+        punkouter: Option<&windows::core::IUnknown>,
         riid: *const GUID,
         ppvobject: *mut *mut c_void,
     ) -> Result<()> {
